@@ -100,6 +100,8 @@ class RequestMetrics:
 
     Attributes:
         arrival_time: The time when the request arrived.
+        input_processed_time: The time when the request input finished
+                              processing.
         first_scheduled_time: The time when the request was first scheduled.
         first_token_time: The time when the first token was generated.
         time_in_queue: The time the request spent in the queue.
@@ -111,6 +113,9 @@ class RequestMetrics:
         model_execute_time: The time spent in the model execute function. This
                             will include model forward, block/sync across
                             workers, cpu-gpu sync time and sampling time.
+        model_encoder_time: The time spent in the model encoder, preparing the
+                            the multimodal embeddings and combining them with
+                            the text embeddings.
         spec_token_acceptance_counts: number of accepted speculative tokens at
                                       each position; the first token is from 
                                       the target model and is always accepted;
@@ -120,6 +125,7 @@ class RequestMetrics:
                                       tokens at 1st, 2nd, 3rd speculation step. 
     """
     arrival_time: float
+    input_processed_time: float
     last_token_time: float
     first_scheduled_time: Optional[float]
     first_token_time: Optional[float]
@@ -128,6 +134,7 @@ class RequestMetrics:
     scheduler_time: Optional[float] = None
     model_forward_time: Optional[float] = None
     model_execute_time: Optional[float] = None
+    model_encoder_time: Optional[float] = None
     spec_token_acceptance_counts: Optional[list[int]] = None
 
 

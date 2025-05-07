@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import asyncio
+import time
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Optional, Union
 
 from vllm.outputs import CompletionOutput, RequestOutput
 from vllm.sampling_params import RequestOutputKind
+from vllm.sequence import RequestMetrics
 from vllm.transformers_utils.tokenizer import AnyTokenizer
 from vllm.transformers_utils.tokenizer_group import BaseTokenizerGroup
 from vllm.v1.engine import EngineCoreOutput, EngineCoreRequest, FinishReason
@@ -95,9 +97,11 @@ class RequestState:
         self.max_tokens_param = max_tokens_param
         self.is_prefilling = True
         self.queue = queue
+        self.log_stats = log_stats
 
         self.stats = RequestStateStats(
-            arrival_time=arrival_time) if log_stats else None
+            arrival_time=arrival_time,
+            input_processed_time=time.time()) if self.log_stats else None
 
     @classmethod
     def from_new_request(
@@ -183,7 +187,19 @@ class RequestState:
             prompt_logprobs=prompt_logprobs,
             outputs=outputs,
             finished=finished,
-        )
+            metrics=RequestMetrics(
+                arrival_time=self.stats.arrival_time,
+                input_processed_time=self.stats.input_processed_time,
+                last_token_time=self.stats.last_token_ts,
+                first_scheduled_time=self.stats.scheduled_ts,
+                first_token_time=self.stats.first_token_ts,
+                time_in_queue=self.stats.scheduled_ts - self.stats.queued_ts,
+                finished_time=self.stats.finished_time,
+                scheduler_time=None,
+                model_forward_time=None,
+                model_execute_time=None,
+                model_encoder_time=self.stats.model_encoder_time) if
+            self.log_stats and finished and self.stats is not None else None)
 
     def _new_completion_output(
         self,

@@ -997,10 +997,13 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             # Return empty ModelRunnerOutput if there's no work to do.
             return EMPTY_MODEL_RUNNER_OUTPUT
 
+        encoder_timestamps = []
         if self.is_multimodal_model:
             # Run the multimodal encoder if any.
+            encoder_timestamps.append(time.monotonic())
             self._execute_mm_encoder(scheduler_output)
             mm_embeds = self._gather_mm_embeddings(scheduler_output)
+            encoder_timestamps.append(time.monotonic())
         else:
             mm_embeds = []
 
@@ -1023,12 +1026,14 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             # NOTE(woosuk): To unify token ids and soft tokens (vision
             # embeddings), we always use embeddings (rather than token ids)
             # as input to the multimodal model, even when the input is text.
+            encoder_timestamps.append(time.monotonic())
             input_ids = self.input_ids[:num_scheduled_tokens]
             if mm_embeds:
                 inputs_embeds = self.model.get_input_embeddings(
                     input_ids, mm_embeds)
             else:
                 inputs_embeds = self.model.get_input_embeddings(input_ids)
+            encoder_timestamps.append(time.monotonic())
             # TODO(woosuk): Avoid the copy. Optimize.
             self.inputs_embeds[:num_scheduled_tokens].copy_(inputs_embeds)
             inputs_embeds = self.inputs_embeds[:num_input_tokens]
@@ -1238,6 +1243,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             spec_token_ids=spec_token_ids,
             logprobs=logprobs_lists,
             prompt_logprobs_dict=prompt_logprobs_dict,
+            encoder_timestamps=encoder_timestamps,
         )
 
     def generate_draft_token_ids(

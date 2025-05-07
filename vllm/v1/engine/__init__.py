@@ -103,6 +103,8 @@ class EngineCoreOutput(
     stop_reason: Union[int, str, None] = None
     events: Optional[list[EngineCoreEvent]] = None
 
+    model_encoder_time: Optional[float] = None
+
     @property
     def finished(self) -> bool:
         return self.finish_reason is not None

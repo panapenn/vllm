@@ -765,7 +765,7 @@ class TPUModelRunner:
             spec_token_ids=None,
             logprobs=None,
             prompt_logprobs_dict=prompt_logprobs_dict,
-        )
+            encoder_timestamps=[])
 
         # Check there are no new graphs compiled - all the graphs should be
         # captured and compiled during warm up.

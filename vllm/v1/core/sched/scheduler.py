@@ -579,6 +579,12 @@ class Scheduler(SchedulerInterface):
         outputs: list[EngineCoreOutput] = []
         spec_decoding_stats: Optional[SpecDecodingStats] = None
 
+        # Calculate model encoder time
+        model_encoder_time = None
+        if len(model_runner_output.encoder_timestamps) == 4:
+            ts = model_runner_output.encoder_timestamps
+            model_encoder_time = (ts[1] - ts[0]) + (ts[3] - ts[2])
+
         # NOTE(woosuk): As len(self.running) can be up to 1K or more, the below
         # loop can be a performance bottleneck. We should do our best to avoid
         # expensive operations inside the loop.
@@ -671,7 +677,8 @@ class Scheduler(SchedulerInterface):
                         new_logprobs=new_logprobs,
                         new_prompt_logprobs_tensors=prompt_logprobs_tensors,
                         stop_reason=request.stop_reason,
-                        events=request.take_events()))
+                        events=request.take_events(),
+                        model_encoder_time=model_encoder_time))
             else:
                 # Invariant: EngineCore returns no partial prefill outputs.
                 assert not prompt_logprobs_tensors
@@ -684,7 +691,7 @@ class Scheduler(SchedulerInterface):
         engine_core_outputs = EngineCoreOutputs(
             outputs=outputs,
             scheduler_stats=self.make_stats(spec_decoding_stats),
-        )
+            timestamp=time.monotonic())
         if self.include_finished_set:
             #TODO currently sending duplicates here, improve this
             engine_core_outputs.finished_requests = (

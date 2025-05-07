@@ -54,12 +54,17 @@ class RequestStateStats:
 
     # This is a engine frontend timestamp (wall-clock)
     arrival_time: float = 0.0
+    input_processed_time: float = 0.0
+    finished_time: Optional[float] = None
 
     # These are engine core timestamps (monotonic)
     queued_ts: float = 0.0
     scheduled_ts: float = 0.0
     first_token_ts: float = 0.0
     last_token_ts: float = 0.0
+
+    # This is an engine core interval of time (from monotonic timestamps)
+    model_encoder_time: Optional[float] = None
 
 
 @dataclass
@@ -112,6 +117,15 @@ class IterationStats:
             self.time_to_first_tokens_iter.append(first_token_latency)
 
         req_stats.num_generation_tokens += num_new_generation_tokens
+
+        # Process model encoder time
+        if req_stats.model_encoder_time is None and \
+            output.model_encoder_time is not None:
+            req_stats.model_encoder_time = output.model_encoder_time
+
+        # Process finished time
+        if output.finish_reason is not None:
+            req_stats.finished_time = self.iteration_timestamp
 
         # Process request-level engine core events
         if output.events is not None:

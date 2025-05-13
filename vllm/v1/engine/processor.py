@@ -315,7 +315,8 @@ class Processor:
             arrival_time=arrival_time,
             lora_request=lora_request,
             user_md=user_md,
-        )
+            request_md=None,
+            priority=priority)
 
     def _validate_model_inputs(self,
                                inputs: ProcessorInputs,

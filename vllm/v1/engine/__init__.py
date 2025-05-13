@@ -10,6 +10,7 @@ import msgspec
 from vllm.lora.request import LoRARequest
 from vllm.multimodal import MultiModalKwargs
 from vllm.multimodal.inputs import PlaceholderRange
+from vllm.request_metadata import RequestMetadata
 from vllm.sampling_params import SamplingParams
 from vllm.user_metadata import UserMetadata
 from vllm.v1.metrics.stats import SchedulerStats
@@ -62,6 +63,8 @@ class EngineCoreRequest(
     arrival_time: float
     lora_request: Optional[LoRARequest]
     user_md: Optional[UserMetadata]
+    request_md: Optional[RequestMetadata]
+    priority: int
 
 
 class EngineCoreEventType(enum.IntEnum):

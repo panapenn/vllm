@@ -4,6 +4,7 @@ import enum
 from typing import TYPE_CHECKING, Optional, Union
 
 from vllm.multimodal.inputs import MultiModalKwargs, PlaceholderRange
+from vllm.request_metadata import RequestMetadata
 from vllm.sampling_params import SamplingParams
 from vllm.user_metadata import UserMetadata
 from vllm.utils import is_list_of
@@ -32,6 +33,8 @@ class Request:
         lora_request: Optional["LoRARequest"] = None,
         structured_output_request: Optional["StructuredOutputRequest"] = None,
         user_md: Optional["UserMetadata"] = None,
+        request_md: Optional["RequestMetadata"] = None,
+        priority: Optional[int] = 0,
     ) -> None:
         self.request_id = request_id
         self.sampling_params = sampling_params
@@ -40,6 +43,8 @@ class Request:
         self.lora_request = lora_request
         self.structured_output_request = structured_output_request
         self.user_md = user_md
+        self.request_md = request_md
+        self.priority = priority
 
         self.status = (RequestStatus.WAITING_FOR_FSM
                        if sampling_params.guided_decoding is not None else
@@ -82,21 +87,21 @@ class Request:
             assert is_list_of(request.mm_inputs, MultiModalKwargs), (
                 "mm_inputs was not updated in EngineCore.add_request")
 
-        return cls(
-            request_id=request.request_id,
-            prompt=request.prompt,
-            prompt_token_ids=request.prompt_token_ids,
-            multi_modal_inputs=request.mm_inputs,
-            multi_modal_hashes=request.mm_hashes,
-            multi_modal_placeholders=request.mm_placeholders,
-            sampling_params=request.sampling_params,
-            eos_token_id=request.eos_token_id,
-            arrival_time=request.arrival_time,
-            lora_request=request.lora_request,
-            structured_output_request=StructuredOutputRequest(
-                sampling_params=request.sampling_params),
-            user_md=request.user_md,
-        )
+        return cls(request_id=request.request_id,
+                   prompt=request.prompt,
+                   prompt_token_ids=request.prompt_token_ids,
+                   multi_modal_inputs=request.mm_inputs,
+                   multi_modal_hashes=request.mm_hashes,
+                   multi_modal_placeholders=request.mm_placeholders,
+                   sampling_params=request.sampling_params,
+                   eos_token_id=request.eos_token_id,
+                   arrival_time=request.arrival_time,
+                   lora_request=request.lora_request,
+                   structured_output_request=StructuredOutputRequest(
+                       sampling_params=request.sampling_params),
+                   user_md=request.user_md,
+                   request_md=request.request_md,
+                   priority=request.priority)
 
     def append_output_token_ids(
         self,

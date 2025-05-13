@@ -40,6 +40,7 @@ class Request:
         self.sampling_params = sampling_params
         # Because of LoRA, the eos token id can be different for each request.
         self.eos_token_id = eos_token_id
+        self.arrival_time = arrival_time
         self.lora_request = lora_request
         self.structured_output_request = structured_output_request
         self.user_md = user_md

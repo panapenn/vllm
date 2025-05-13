@@ -42,6 +42,7 @@ from vllm.transformers_utils.tokenizer import (AnyTokenizer, MistralTokenizer,
                                                get_cached_tokenizer)
 from vllm.transformers_utils.tokenizer_group import TokenizerGroup
 from vllm.usage.usage_lib import UsageContext
+from vllm.user_metadata import UserMetadata
 from vllm.utils import (Counter, Device, deprecate_args, deprecate_kwargs,
                         is_list_of)
 
@@ -389,6 +390,7 @@ class LLM:
         guided_options_request: Optional[Union[LLMGuidedOptions,
                                                GuidedDecodingRequest]] = None,
         priority: Optional[list[int]] = None,
+        user_md: Optional[list[UserMetadata]] = None,
     ) -> list[RequestOutput]:
         """Generates the completions for the input prompts.
 
@@ -465,7 +467,8 @@ class LLM:
             lora_request=lora_request,
             prompt_adapter_request=prompt_adapter_request,
             guided_options=guided_options_request,
-            priority=priority)
+            priority=priority,
+            user_md=user_md)
 
         outputs = self._run_engine(use_tqdm=use_tqdm)
         return self.engine_class.validate_outputs(outputs, RequestOutput)
@@ -1308,6 +1311,7 @@ class LLM:
         prompt_adapter_request: Optional[PromptAdapterRequest],
         guided_options: Optional[GuidedDecodingRequest] = None,
         priority: Optional[list[int]] = None,
+        user_md: Optional[list[UserMetadata]] = None,
     ) -> None:
         if guided_options is not None:
             warnings.warn(
@@ -1346,6 +1350,7 @@ class LLM:
                     lora_request, Sequence) else lora_request,
                 prompt_adapter_request=prompt_adapter_request,
                 priority=priority[i] if priority else 0,
+                user_md=user_md[i] if user_md else None,
             )
 
     def _add_request(
@@ -1355,6 +1360,7 @@ class LLM:
         lora_request: Optional[LoRARequest] = None,
         prompt_adapter_request: Optional[PromptAdapterRequest] = None,
         priority: int = 0,
+        user_md: Optional[UserMetadata] = None,
     ) -> None:
         request_id = str(next(self.request_counter))
         self.llm_engine.add_request(
@@ -1364,6 +1370,7 @@ class LLM:
             lora_request=lora_request,
             prompt_adapter_request=prompt_adapter_request,
             priority=priority,
+            user_md=user_md,
         )
 
     def _add_guided_params(

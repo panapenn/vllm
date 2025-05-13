@@ -26,6 +26,7 @@ from vllm.sampling_params import SamplingParams
 from vllm.transformers_utils.tokenizer import AnyTokenizer
 from vllm.transformers_utils.tokenizer_group import init_tokenizer_from_configs
 from vllm.usage.usage_lib import UsageContext
+from vllm.user_metadata import UserMetadata
 from vllm.utils import Device, cdiv, kill_process_tree
 from vllm.v1.engine import EngineCoreRequest
 from vllm.v1.engine.core_client import EngineCoreClient
@@ -184,6 +185,7 @@ class AsyncLLM(EngineClient):
         trace_headers: Optional[Mapping[str, str]] = None,
         prompt_adapter_request: Optional[PromptAdapterRequest] = None,
         priority: int = 0,
+        user_md: Optional[UserMetadata] = None,
     ) -> RequestOutputCollector:
         """Add new request to the AsyncLLM."""
 
@@ -198,7 +200,7 @@ class AsyncLLM(EngineClient):
                                                 arrival_time, lora_request,
                                                 trace_headers,
                                                 prompt_adapter_request,
-                                                priority)
+                                                priority, user_md)
 
         if params.n == 1:
             await self._add_request(request, None, 0, queue)
@@ -241,6 +243,7 @@ class AsyncLLM(EngineClient):
         trace_headers: Optional[Mapping[str, str]] = None,
         prompt_adapter_request: Optional[PromptAdapterRequest] = None,
         priority: int = 0,
+        user_md: Optional[UserMetadata] = None,
     ) -> AsyncGenerator[RequestOutput, None]:
         """
         Main function called by the API server to kick off a request
@@ -273,7 +276,7 @@ class AsyncLLM(EngineClient):
                 trace_headers=trace_headers,
                 prompt_adapter_request=prompt_adapter_request,
                 priority=priority,
-            )
+                user_md=user_md)
 
             # The output_handler task pushes items into the queue.
             # This task pulls from the queue and yields to caller.

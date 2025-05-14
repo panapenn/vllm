@@ -18,6 +18,7 @@ from vllm.multimodal import MULTIMODAL_REGISTRY, MultiModalRegistry
 from vllm.outputs import RequestOutput
 from vllm.pooling_params import PoolingParams
 from vllm.prompt_adapter.request import PromptAdapterRequest
+from vllm.request_metadata import RequestMetadata
 from vllm.sampling_params import SamplingParams
 from vllm.transformers_utils.tokenizer_group import (
     BaseTokenizerGroup, init_tokenizer_from_configs)
@@ -25,8 +26,11 @@ from vllm.usage.usage_lib import UsageContext
 from vllm.user_metadata import UserMetadata
 from vllm.utils import Device
 from vllm.v1.engine.core_client import EngineCoreClient
+from vllm.v1.engine.e2e_time_estimator import E2ETimeEstimator
+from vllm.v1.engine.output_length_predictor import OutputLengthPredictor
 from vllm.v1.engine.output_processor import IterationStats, OutputProcessor
 from vllm.v1.engine.parallel_sampling import ParentRequest
+from vllm.v1.engine.prefill_time_estimator import PrefillTimeEstimator
 from vllm.v1.engine.processor import Processor
 from vllm.v1.executor.abstract import Executor
 
@@ -100,6 +104,10 @@ class LLMEngine:
         if not multiprocess_mode:
             # for v0 compatibility
             self.model_executor = self.engine_core.engine_core.model_executor  # type: ignore
+
+        self.prefill_time_estimator = PrefillTimeEstimator()
+        self.output_length_predictor = OutputLengthPredictor()
+        self.e2e_time_estimator = E2ETimeEstimator()
 
     @classmethod
     def from_vllm_config(
@@ -192,6 +200,17 @@ class LLMEngine:
                                                 priority, user_md)
 
         n = params.n if isinstance(params, SamplingParams) else 1
+
+        # Estimate prefill time (encoder and llm)
+        estimated_prefill_time = self.prefill_time_estimator.estimate(request)
+
+        # Predict Output Length
+        predicted_output_length = self.output_length_predictor.predict(request)
+
+        # Estimate E2E time
+        estimated_time = self.e2e_time_estimator.estimate(
+            estimated_prefill_time, predicted_output_length)
+        request.request_md = RequestMetadata(estimated_time=estimated_time)
 
         if n == 1:
             # Make a new RequestState and queue.

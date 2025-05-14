@@ -22,6 +22,7 @@ from vllm.multimodal import MULTIMODAL_REGISTRY, MultiModalRegistry
 from vllm.outputs import RequestOutput
 from vllm.pooling_params import PoolingParams
 from vllm.prompt_adapter.request import PromptAdapterRequest
+from vllm.request_metadata import RequestMetadata
 from vllm.sampling_params import SamplingParams
 from vllm.transformers_utils.tokenizer import AnyTokenizer
 from vllm.transformers_utils.tokenizer_group import init_tokenizer_from_configs
@@ -30,9 +31,12 @@ from vllm.user_metadata import UserMetadata
 from vllm.utils import Device, cdiv, kill_process_tree
 from vllm.v1.engine import EngineCoreRequest
 from vllm.v1.engine.core_client import EngineCoreClient
+from vllm.v1.engine.e2e_time_estimator import E2ETimeEstimator
+from vllm.v1.engine.output_length_predictor import OutputLengthPredictor
 from vllm.v1.engine.output_processor import (OutputProcessor,
                                              RequestOutputCollector)
 from vllm.v1.engine.parallel_sampling import ParentRequest
+from vllm.v1.engine.prefill_time_estimator import PrefillTimeEstimator
 from vllm.v1.engine.processor import Processor
 from vllm.v1.executor.abstract import Executor
 from vllm.v1.metrics.loggers import (LoggingStatLogger, PrometheusStatLogger,
@@ -107,6 +111,10 @@ class AsyncLLM(EngineClient):
             executor_class=executor_class,
             log_stats=self.log_stats,
         )
+
+        self.prefill_time_estimator = PrefillTimeEstimator()
+        self.output_length_predictor = OutputLengthPredictor()
+        self.e2e_time_estimator = E2ETimeEstimator()
 
         self.output_handler: Optional[asyncio.Task] = None
 
@@ -219,6 +227,17 @@ class AsyncLLM(EngineClient):
     async def _add_request(self, request: EngineCoreRequest,
                            parent_req: Optional[ParentRequest], index: int,
                            queue: RequestOutputCollector):
+
+        # Estimate prefill time (encoder and llm)
+        estimated_prefill_time = self.prefill_time_estimator.estimate(request)
+
+        # Predict Output Length
+        predicted_output_length = self.output_length_predictor.predict(request)
+
+        # Estimate E2E time
+        estimated_time = self.e2e_time_estimator.estimate(
+            estimated_prefill_time, predicted_output_length)
+        request.request_md = RequestMetadata(estimated_time=estimated_time)
 
         # Add the request to OutputProcessor (this process).
         self.output_processor.add_request(request, parent_req, index, queue)

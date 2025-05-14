@@ -17,6 +17,7 @@ from vllm.v1.core.kv_cache_manager import KVCacheManager
 from vllm.v1.core.sched.interface import SchedulerInterface
 from vllm.v1.core.sched.output import (CachedRequestData, NewRequestData,
                                        SchedulerOutput)
+from vllm.v1.core.sched.slo_expiration_manager import SLOExpirationManager
 from vllm.v1.core.sched.utils import check_stop
 from vllm.v1.engine import (EngineCoreEventType, EngineCoreOutput,
                             EngineCoreOutputs)
@@ -119,6 +120,8 @@ class Scheduler(SchedulerInterface):
             self.num_lookahead_tokens = \
                 speculative_config.num_speculative_tokens
 
+        self.slo_exp_manager = SLOExpirationManager()
+
     def schedule(self) -> SchedulerOutput:
         # NOTE(woosuk) on the scheduling algorithm:
         # There's no "decoding phase" nor "prefill phase" in the scheduler.
@@ -155,6 +158,9 @@ class Scheduler(SchedulerInterface):
 
         # For logging.
         scheduled_timestamp = time.monotonic()
+
+        # Update priorities
+        self.requests = self.slo_exp_manager.update_priorities(self.requests)
 
         # First, schedule the RUNNING requests.
         req_index = 0

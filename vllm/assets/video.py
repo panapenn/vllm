@@ -39,11 +39,15 @@ def video_to_ndarrays(path: str, num_frames: int = -1) -> npt.NDArray:
     if not cap.isOpened():
         raise ValueError(f"Could not open video file {path}")
 
-    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    total_frames = 0
+    while cap.grab():
+        total_frames += 1
     frames = []
 
     num_frames = num_frames if num_frames > 0 else total_frames
     frame_indices = np.linspace(0, total_frames - 1, num_frames, dtype=int)
+    cap.release()
+    cap = cv2.VideoCapture(path)
     for idx in range(total_frames):
         ok = cap.grab()  # next img
         if not ok:

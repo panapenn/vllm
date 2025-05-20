@@ -1,0 +1,23 @@
+*
+* Visual Studio Code Server
+*
+* By using the software, you agree to
+* the Visual Studio Code Server License Terms (https://aka.ms/vscode-server-license) and
+* the Microsoft Privacy Statement (https://privacy.microsoft.com/en-US/privacystatement).
+*
+Server bound to /tmp/code-29207c21-c392-4b46-937e-25484536a713
+Extension host agent listening on /tmp/code-29207c21-c392-4b46-937e-25484536a713
+
+[09:29:40] 
+
+
+
+
+[09:29:40] Extension host agent started.
+[09:29:40] [<unknown>][f28dba55][ExtensionHostConnection] New connection established.
+[09:29:40] [<unknown>][e0a37580][ManagementConnection] New connection established.
+[09:29:40] [<unknown>][f28dba55][ExtensionHostConnection] <2912126> Launched Extension Host Process.
+New EH opened, aborting shutdown
+[09:34:40] New EH opened, aborting shutdown
+[10:27:54] [<unknown>][e0a37580][ManagementConnection] The client has reconnected.
+[10:28:27] [<unknown>][f28dba55][ExtensionHostConnection] The client has reconnected.
